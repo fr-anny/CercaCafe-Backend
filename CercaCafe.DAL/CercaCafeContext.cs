@@ -156,7 +156,7 @@ public partial class CercaCafeContext : DbContext
                 .HasConstraintName("FK_Resenas_Usuarios");
 
             entity.Property(e => e.FotoUrl)
-                .HasMaxLength(500)
+                .IsUnicode(false)
                 .HasColumnName("foto_url");
         });
 

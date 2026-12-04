@@ -103,7 +103,7 @@ namespace CercaCafe.API.Controllers
             return CreatedAtAction("GetResena", new { id = nuevaResena.IdResena }, nuevaResena);
         }
 
-        // POST: api/Resenas/con-imagen
+        // POST: api/Resenas/con-imagen (Guarda en Base64 para persistencia en Azure)
         [HttpPost("con-imagen")]
         [Authorize]
         public async Task<ActionResult<Resena>> PostResenaConImagen([FromForm] CrearResenaConImagenDto dto)
@@ -112,24 +112,14 @@ namespace CercaCafe.API.Controllers
 
             if (dto.Imagen != null && dto.Imagen.Length > 0)
             {
-                var carpetaUploads = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "resenas");
-                if (!Directory.Exists(carpetaUploads))
-                {
-                    Directory.CreateDirectory(carpetaUploads);
-                }
+                using var ms = new MemoryStream();
+                await dto.Imagen.CopyToAsync(ms);
+                var bytes = ms.ToArray();
+                var contentType = string.IsNullOrWhiteSpace(dto.Imagen.ContentType)
+                    ? "image/jpeg"
+                    : dto.Imagen.ContentType;
 
-                var extension = Path.GetExtension(dto.Imagen.FileName);
-                if (string.IsNullOrWhiteSpace(extension)) extension = ".jpg";
-
-                var nombreArchivo = $"{Guid.NewGuid()}{extension}";
-                var rutaCompleta = Path.Combine(carpetaUploads, nombreArchivo);
-
-                using (var stream = new FileStream(rutaCompleta, FileMode.Create))
-                {
-                    await dto.Imagen.CopyToAsync(stream);
-                }
-
-                rutaFoto = $"/uploads/resenas/{nombreArchivo}";
+                rutaFoto = $"data:{contentType};base64,{Convert.ToBase64String(bytes)}";
             }
 
             var nuevaResena = new Resena
